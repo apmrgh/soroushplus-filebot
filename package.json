@@ -1,0 +1,55 @@
+{
+  "name": "soroushplus-filebot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "بات فارسی سروش‌پلاس برای رد و بدل کردن فایل بین چت و دیسک سیستم (مک · لینوکس · ویندوز)",
+  "type": "module",
+  "license": "MIT",
+  "author": "apmrgh",
+  "homepage": "https://github.com/apmrgh/soroushplus-filebot#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/apmrgh/soroushplus-filebot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/apmrgh/soroushplus-filebot/issues"
+  },
+  "keywords": [
+    "soroush",
+    "soroushplus",
+    "splus",
+    "bot",
+    "filebot",
+    "telegram-bot",
+    "persian"
+  ],
+  "bin": {
+    "splus-send": "bin/splus-send.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "scripts",
+    "run.sh",
+    "run.cmd",
+    ".env.example",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node src/index.js --check",
+    "lint": "node scripts/lint.mjs",
+    "pretest": "node scripts/lint.mjs",
+    "test": "node tests/smoke.mjs && node tests/units.mjs",
+    "test:units": "node tests/units.mjs"
+  }
+}

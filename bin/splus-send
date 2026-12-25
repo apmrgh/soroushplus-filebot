@@ -1,0 +1,20 @@
+#!/bin/sh
+# فرستادن فایل از کامپیوتر به چتِ بات سروش‌پلاس (مک و لینوکس).
+# این فایل را در یک پوشه‌ی داخل PATH سیم‌لینک کن (نگاه کن به scripts/install-cli.sh).
+set -eu
+
+SCRIPT="$0"
+# اگر از طریق سیم‌لینک صدا زده شد، مسیر واقعی را پیدا کن.
+if command -v readlink >/dev/null 2>&1; then
+  resolved="$(readlink "$SCRIPT" 2>/dev/null || true)"
+  [ -n "$resolved" ] && SCRIPT="$resolved"
+fi
+DIR="$(cd "$(dirname "$SCRIPT")" && pwd)"
+ROOT="$(cd "$DIR/.." && pwd)"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "❌ Node.js پیدا نشد." >&2
+  exit 1
+fi
+
+exec node "$ROOT/src/cli.js" "$@"

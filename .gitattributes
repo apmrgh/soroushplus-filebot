@@ -1,0 +1,19 @@
+# پیش‌فرض: متن‌ها با پایان‌خط LF ذخیره شوند (روی همه‌ی سیستم‌عامل‌ها یک‌دست)
+* text=auto eol=lf
+
+# اسکریپت‌های ویندوز باید CRLF باشند
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# فایل‌های دودویی
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.pdf binary
+*.zip binary
+
+# در diff، این‌ها را به‌عنوان متن نشان نده
+package-lock.json -diff
