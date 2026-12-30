@@ -7,7 +7,7 @@ import { albumGroupId, extractMedia } from './media.js';
 import { sampleFilePath } from './platform.js';
 import { albumMessage, pendingMessage, savedMessage } from './text.js';
 import { sendLocalFile } from './upload.js';
-import { escapeHtml, explainFsError, humanSize, iso, looksLikePath, rtl } from './util.js';
+import { escapeHtml, explainFsError, fa, humanSize, iso, looksLikePath, rtl } from './util.js';
 
 /**
  * مسیریاب پیام‌های ورودی.
@@ -201,7 +201,7 @@ export class Router {
     const { filePath, caption, forceFile } = parseSendArgs(text);
 
     try {
-      const { name, size } = await sendLocalFile({
+      const { name, size, parts } = await sendLocalFile({
         api,
         chatId,
         filePath,
@@ -209,7 +209,11 @@ export class Router {
         forceFile,
         replyToMessageId: message.message_id,
       });
-      await api.sendMessage(chatId, rtl(`📤 فرستاده شد: <b>${iso(escapeHtml(name))}</b> — ${humanSize(size)}`));
+      const split = parts > 1 ? ` — به‌صورت ${fa(parts)} قطعه` : '';
+      await api.sendMessage(
+        chatId,
+        rtl(`📤 فرستاده شد: <b>${iso(escapeHtml(name))}</b> — ${humanSize(size)}${split}`),
+      );
     } catch (error) {
       await api.sendMessage(chatId, explainFsError(error));
     }

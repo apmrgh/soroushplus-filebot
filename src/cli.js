@@ -103,14 +103,14 @@ async function main() {
       }
 
       process.stdout.write(`📤 ${prettyPath(absolute)} … `);
-      const { name, size } = await sendLocalFile({
+      const { name, size, parts } = await sendLocalFile({
         api,
         chatId,
         filePath: absolute,
         caption: options.caption,
         forceFile: options.forceFile,
       });
-      console.log(`✔️  ${name} (${humanSize(size)})`);
+      console.log(`✔️  ${name} (${humanSize(size)})${parts > 1 ? ` — در ${parts} قطعه` : ''}`);
     } catch (error) {
       failed += 1;
       console.log(`✖️  ${error.message}`);

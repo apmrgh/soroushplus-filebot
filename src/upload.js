@@ -1,8 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ApiError } from './api.js';
-import { config, maxPhotoBytes, maxUploadBytes } from './config.js';
-import { IMAGE_EXTS, VIDEO_EXTS, extOf, fa, humanSize, normalizeUserPath, prettyPath, stripQuotes } from './util.js';
+import { config, maxPhotoBytes, maxUploadBytes, splitPartBytes } from './config.js';
+import { joinHint, removeParts, splitFileIntoParts } from './split.js';
+import {
+  IMAGE_EXTS,
+  VIDEO_EXTS,
+  escapeHtml,
+  extOf,
+  fa,
+  humanSize,
+  normalizeUserPath,
+  prettyPath,
+  rtl,
+  stripQuotes,
+} from './util.js';
 
 /** سقف واقعی Bot API سروش‌پلاس برای آپلود فایل (مستقل از نوع اکانت) */
 const BOT_API_FILE_LIMIT_MB = 50;
@@ -49,11 +61,14 @@ export async function sendLocalFile({
   // سقف را هاردکد نمی‌کنیم، ولی پیش‌فرض همان سقف واقعی Bot API (۵۰ مگابایت) است تا
   // فایل‌های بزرگ‌تر بی‌دلیل کل مسیر شبکه را طی نکنند. با SPLUS_MAX_UPLOAD_MB قابل تغییر است.
   if (maxUploadBytes > 0 && stats.size > maxUploadBytes) {
+    if (config.splitLarge) {
+      return sendSplitFile({ api, chatId, absolute, name: path.basename(absolute), size: stats.size, caption, replyToMessageId });
+    }
     throw new Error(
       `حجم فایل ${humanSize(stats.size)} است و از سقف آپلود (${fa(config.maxUploadMb)} مگابایت) بیشتر است.\n\n` +
         `📏 سقف Bot API سروش‌پلاس برای بات‌ها ${fa(BOT_API_FILE_LIMIT_MB)} مگابایت است و ` +
         `<b>مستقل از نوع اکانت</b>؛ سقف اکانت پرو (۵۰۰ مگابایت) مربوط به خودِ اپلیکیشن است، نه API بات.\n` +
-        `می‌خواهی سقف دیگری امتحان شود؟ در <code>.env</code> مقدار <code>SPLUS_MAX_UPLOAD_MB</code> را عوض کن.\n` +
+        `💡 برای فرستادن فایل بزرگ‌تر، <code>SPLUS_SPLIT_LARGE=true</code> را در <code>.env</code> بگذار تا خودکار تقسیم شود.\n` +
         `🔗 ${DOCS_URL}`,
     );
   }
@@ -97,4 +112,62 @@ export async function sendLocalFile({
   }
 
   return send('sendDocument', 'document');
+}
+
+/**
+ * فایل بزرگ‌تر از سقف Bot API را به قطعات تقسیم می‌کند، همه را می‌فرستد و
+ * راهنمای چسباندن قطعات را هم در چت می‌گذارد. پوشه‌ی موقت در پایان پاک می‌شود.
+ */
+async function sendSplitFile({ api, chatId, absolute, name, size, caption, replyToMessageId }) {
+  const { dir, parts, count } = await splitFileIntoParts(absolute, splitPartBytes);
+
+  try {
+    let lastMessage = null;
+
+    for (let index = 0; index < parts.length; index += 1) {
+      const partPath = parts[index];
+      const partName = path.basename(partPath);
+      const partSize = (await fs.promises.stat(partPath)).size;
+      const label = `${fa(index + 1)}/${fa(count)}`;
+      const text =
+        index === 0 && caption
+          ? `${caption}\n📦 قطعه ${label} — ${humanSize(partSize)}`
+          : `📦 قطعه ${label} از «${name}» — ${humanSize(partSize)}`;
+
+      const blob = await api.blobFor(partPath);
+      // قطعه‌ها عمداً پشت سر هم فرستاده می‌شوند تا ترتیبشان به‌هم نخورد.
+      lastMessage = await api.callUpload(
+        'sendDocument',
+        {
+          chat_id: chatId,
+          caption: text,
+          reply_to_message_id: index === 0 ? replyToMessageId ?? undefined : undefined,
+        },
+        { field: 'document', blob, name: partName },
+      );
+    }
+
+    const hint = joinHint(parts, name);
+    await api.sendMessage(
+      chatId,
+      rtl(
+        [
+          `🧩 فایل بزرگ بود؛ به <b>${fa(count)} قطعه</b> تقسیم شد و همه فرستاده شدند.`,
+          `برای برگرداندن فایل اصلی، همه‌ی قطعات را به ترتیب در یک پوشه بگذار و این را اجرا کن:`,
+          '',
+          '🪟 ویندوز (Command Prompt):',
+          `<code>${escapeHtml(hint.windows)}</code>`,
+          '',
+          '🐧 مک/لینوکس:',
+          `<code>${escapeHtml(hint.unix)}</code>`,
+          '',
+          `📦 حجم فایل اصلی: ${humanSize(size)}`,
+        ].join('\n'),
+      ),
+    );
+
+    return { name, size, parts: count, message: lastMessage };
+  } finally {
+    await removeParts(dir);
+  }
 }

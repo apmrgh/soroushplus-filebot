@@ -316,8 +316,9 @@ export async function handleCommand(ctx, message, text) {
       }
       const { filePath, caption, forceFile } = parseSendArgs(args);
       try {
-        const { name, size } = await sendLocalFile({ api, chatId, filePath, caption, forceFile });
-        await reply(`📤 فرستاده شد: <b>${iso(escapeHtml(name))}</b> — ${humanSize(size)}`);
+        const { name, size, parts } = await sendLocalFile({ api, chatId, filePath, caption, forceFile });
+        const split = parts > 1 ? ` — به‌صورت ${fa(parts)} قطعه` : '';
+        await reply(`📤 فرستاده شد: <b>${iso(escapeHtml(name))}</b> — ${humanSize(size)}${split}`);
       } catch (error) {
         await reply(explainFsError(error));
       }

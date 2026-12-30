@@ -111,6 +111,14 @@ export const config = {
   /** سقف آپلود عکس (پیش‌فرض ۱۰ مگابایت — سقف Bot API). ۰ = سقفی نگذار */
   maxPhotoMb: Math.max(0, int(process.env.SPLUS_MAX_PHOTO_MB, 10)),
 
+  /**
+   * اگر فایل از سقف آپلود بزرگ‌تر بود، خودکار به قطعات کوچک تقسیم و فرستاده شود.
+   * (چون Bot API سروش‌پلاس سقف ۵۰ مگابایتی دارد و با اکانت پرو هم بالا نمی‌رود.)
+   */
+  splitLarge: bool(process.env.SPLUS_SPLIT_LARGE, true),
+  /** حجم هر قطعه (مگابایت). کمی کمتر از سقف تا سرباره‌ی multipart جا شود */
+  splitPartMb: Math.max(1, int(process.env.SPLUS_SPLIT_PART_MB, 45)),
+
   ownerIds: list(process.env.SPLUS_OWNER_IDS).map(Number).filter(Number.isFinite),
   ownerUsernames: list(process.env.SPLUS_OWNER_USERNAMES).map((u) => u.replace(/^@/, '').toLowerCase()),
 
@@ -124,6 +132,8 @@ export const MB_BYTES = MB;
 export const maxUploadBytes = config.maxUploadMb * MB;
 /** سقف آپلود عکس بر حسب بایت (۰ = بی‌سقف؛ تصمیم با سرور) */
 export const maxPhotoBytes = config.maxPhotoMb * MB;
+/** حجم هر قطعه هنگام تقسیم فایل بزرگ، بر حسب بایت */
+export const splitPartBytes = config.splitPartMb * MB;
 
 /** عنوانی که در متن‌ها به کاربر نشان می‌دهیم: «نام تو (سیستم‌عامل)» */
 export function deviceTitle() {

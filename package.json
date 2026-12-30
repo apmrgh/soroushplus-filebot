@@ -1,6 +1,6 @@
 {
   "name": "soroushplus-filebot",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "بات فارسی سروش‌پلاس برای رد و بدل کردن فایل بین چت و دیسک سیستم (مک · لینوکس · ویندوز)",
   "type": "module",
@@ -50,7 +50,8 @@
     "check": "node src/index.js --check",
     "lint": "node scripts/lint.mjs",
     "pretest": "node scripts/lint.mjs",
-    "test": "node tests/smoke.mjs && node tests/units.mjs",
-    "test:units": "node tests/units.mjs"
+    "test": "node tests/smoke.mjs && node tests/units.mjs && node tests/split.mjs",
+    "test:units": "node tests/units.mjs",
+    "test:split": "node tests/split.mjs"
   }
 }
