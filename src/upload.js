@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from './config.js';
-import { IMAGE_EXTS, VIDEO_EXTS, extOf, humanSize, normalizeUserPath, prettyPath, stripQuotes } from './util.js';
+import { config, maxPhotoBytes, maxUploadBytes } from './config.js';
+import { IMAGE_EXTS, VIDEO_EXTS, extOf, fa, humanSize, normalizeUserPath, prettyPath, stripQuotes } from './util.js';
 
 /**
  * فرستادن یک فایل از دیسک به چت.
@@ -23,9 +23,11 @@ export async function sendLocalFile({
   if (!stats) throw new Error(`همچین فایلی پیدا نشد:\n<code>${prettyPath(absolute)}</code>`);
   if (!stats.isFile()) throw new Error('این مسیر یک فایل نیست.');
   if (stats.size === 0) throw new Error('این فایل خالی است (۰ بایت).');
-  if (stats.size > config.maxUploadBytes) {
+  // سقف آپلود را هاردکد نمی‌کنیم: پیش‌فرض بی‌سقف است و سرور (اکانت عادی/پرو) تصمیم می‌گیرد.
+  // فقط اگر خودت با SPLUS_MAX_UPLOAD_MB سقف گذاشته باشی، همان اعمال می‌شود.
+  if (maxUploadBytes > 0 && stats.size > maxUploadBytes) {
     throw new Error(
-      `حجم فایل ${humanSize(stats.size)} است و از سقف آپلود سروش‌پلاس (۵۰ مگابایت) بیشتر است.`,
+      `حجم فایل ${humanSize(stats.size)} است و از سقف تنظیم‌شده (${fa(config.maxUploadMb)} مگابایت) بیشتر است.`,
     );
   }
 
@@ -47,7 +49,7 @@ export async function sendLocalFile({
     return { name, size, message };
   };
 
-  if (mode === 'smart' && IMAGE_EXTS.has(ext) && size <= config.maxPhotoBytes) {
+  if (mode === 'smart' && IMAGE_EXTS.has(ext) && (maxPhotoBytes === 0 || size <= maxPhotoBytes)) {
     try {
       return await send('sendPhoto', 'photo');
     } catch (error) {

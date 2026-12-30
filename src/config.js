@@ -101,10 +101,13 @@ export const config = {
   /** حداقل فاصله بین دو بازیابی یک فایل */
   restoreCooldownMs: Math.max(1_000, int(process.env.SPLUS_RESTORE_COOLDOWN_MS, 5_000)),
 
-  /** سقف آپلود سروش‌پلاس */
-  maxUploadBytes: 50 * MB,
-  /** سقف آپلود عکس */
-  maxPhotoBytes: 10 * MB,
+  /**
+   * سقف آپلود فایل روی سرور سروش‌پلاس (۵۰ مگابایت برای اکانت عادی، برای اکانت پرو بیشتر).
+   * ۰ = سقفی نگذار و بگذار سرور خودش تصمیم بگیرد (پیش‌فرض — برای اکانت پرو درست است).
+   */
+  maxUploadMb: Math.max(0, int(process.env.SPLUS_MAX_UPLOAD_MB, 0)),
+  /** سقف آپلود عکس (پیش‌فرض ۱۰ مگابایت). ۰ = سقفی نگذار */
+  maxPhotoMb: Math.max(0, int(process.env.SPLUS_MAX_PHOTO_MB, 10)),
 
   ownerIds: list(process.env.SPLUS_OWNER_IDS).map(Number).filter(Number.isFinite),
   ownerUsernames: list(process.env.SPLUS_OWNER_USERNAMES).map((u) => u.replace(/^@/, '').toLowerCase()),
@@ -114,6 +117,11 @@ export const config = {
 
 export const indexPath = path.join(config.dataDir, 'index.json');
 export const MB_BYTES = MB;
+
+/** سقف آپلود فایل بر حسب بایت (۰ = بی‌سقف؛ تصمیم با سرور) */
+export const maxUploadBytes = config.maxUploadMb * MB;
+/** سقف آپلود عکس بر حسب بایت (۰ = بی‌سقف؛ تصمیم با سرور) */
+export const maxPhotoBytes = config.maxPhotoMb * MB;
 
 /** عنوانی که در متن‌ها به کاربر نشان می‌دهیم: «نام تو (سیستم‌عامل)» */
 export function deviceTitle() {
