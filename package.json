@@ -1,6 +1,6 @@
 {
   "name": "soroushplus-filebot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "بات فارسی سروش‌پلاس برای رد و بدل کردن فایل بین چت و دیسک سیستم (مک · لینوکس · ویندوز)",
   "type": "module",
@@ -34,6 +34,7 @@
     "run.cmd",
     ".env.example",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
