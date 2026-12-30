@@ -1,9 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { Api } from './api.js';
 import { keepAwake } from './platform.js';
 import { handleCallbackQuery } from './callbacks.js';
 import { config, indexPath } from './config.js';
 import { Router } from './router.js';
+import { acquireSingleInstance } from './single-instance.js';
 import { Store } from './store.js';
 import { prettyPath, sleep } from './util.js';
 import { Watcher } from './watcher.js';
@@ -110,6 +112,13 @@ async function main() {
     const stats = store.stats();
     logger.info(`✅ اتصال اوکی است — ${stats.total} فایل در فهرست، ${watcher.missingCount()} مورد قابل بازیابی.`);
     return;
+  }
+
+  // فقط یک نسخه از بات اجازه‌ی کار دارد؛ وگرنه پیام‌ها دوبار پردازش می‌شوند.
+  const lock = acquireSingleInstance(path.join(config.dataDir, 'bot.lock'));
+  if (!lock.ok) {
+    logger.error(`یک نسخه‌ی دیگر از بات در حال اجراست (pid ${lock.pid ?? '?'})؛ این نسخه خارج می‌شود.`);
+    process.exit(0);
   }
 
   watcher.start();
