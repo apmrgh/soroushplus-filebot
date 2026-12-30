@@ -1,4 +1,5 @@
 import { config, deviceTitle } from './config.js';
+import { joinHint } from './split.js';
 import { kindLabel } from './media.js';
 import { isMac, sampleFilePath } from './platform.js';
 import { escapeHtml, fa, formatDate, humanSize, iso, prettyPath, rtl } from './util.js';
@@ -178,4 +179,32 @@ export function statsMessage({ store, watcher, accessBlocked = false }) {
   }
 
   return lines.join('\n');
+}
+
+/**
+ * پیام پایانیِ «فایل به چند بخش تقسیم شد» — با راهنمای گام‌به‌گامِ بازسازی.
+ * دستورِ سیستم‌عاملِ خودت اول و برجسته می‌آید؛ دستور سیستم‌عامل دیگر یک خط کوتاه ته پیام.
+ */
+export function splitSentMessage({ name, size, count, partMb, parts }) {
+  const safeName = iso(esc(name));
+  const hint = joinHint(parts, name);
+
+  return [
+    rtl(`🧩 <b>${safeName}</b> بزرگ بود؛ به <b>${fa(count)} بخش</b> تقسیم شد و هر ${fa(count)} بخش برایت ارسال شد.`),
+    `📦 حجم اصلی: ${humanSize(size)} · هر بخش ${fa(partMb)} مگابایت (بخش آخر کوچک‌تر)`,
+    '',
+    '🔧 <b>بازسازی فایل اصلی:</b>',
+    `۱. هر ${fa(count)} بخش را در یک پوشه بگذار (مثلاً دسکتاپ).`,
+    '۲. بسته به سیستم‌عاملت، یکی از این دو دستور را در همان پوشه اجرا کن:',
+    '',
+    '🪟 ویندوز (Command Prompt):',
+    `<code>${esc(hint.windows)}</code>`,
+    '',
+    '🐧 مک/لینوکس (Terminal):',
+    `<code>${esc(hint.unix)}</code>`,
+    '',
+    rtl(`۳. فایل اصلی همان‌جا ساخته می‌شود؛ حجمش باید ${humanSize(size)} باشد.`),
+    '',
+    '💡 نام بخش‌ها را عوض نکن و به ترتیب بچین، وگرنه فایل خراب می‌شود.',
+  ].join('\n');
 }

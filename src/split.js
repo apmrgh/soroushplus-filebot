@@ -45,11 +45,17 @@ export async function removeParts(dir) {
 }
 
 /** دستور چسباندن قطعات، مخصوص هر سیستم‌عامل (برای فرستادن در چت) */
-export function joinHint(parts, targetName) {
+export function joinHint(parts, targetName, { maxExplicit = 5 } = {}) {
   const names = parts.map((p) => path.basename(p));
-  const quoted = names.map((n) => (n.includes(' ') ? `"${n}"` : n));
+  const quote = (value) => (value.includes(' ') ? `"${value}"` : value);
+  const explicit = names.length <= maxExplicit;
+  // برای تعداد زیادِ قطعات، دستور را با الگو کوتاه می‌کنیم تا پیام خوانا بماند.
+  const wildcard = `${targetName}.part*of${parts.length}`;
+  const winParts = explicit ? names.map(quote).join(' + ') : wildcard;
+  const unixParts = explicit ? names.map(quote).join(' ') : wildcard;
+
   return {
-    windows: `copy /b ${quoted.join(' + ')} "${targetName}"`,
-    unix: `cat ${quoted.join(' ')} > "${targetName}"`,
+    windows: `copy /b ${winParts} "${targetName}"`,
+    unix: `cat ${unixParts} > "${targetName}"`,
   };
 }

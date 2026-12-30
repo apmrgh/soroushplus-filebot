@@ -2,17 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ApiError } from './api.js';
 import { config, maxPhotoBytes, maxUploadBytes, splitPartBytes } from './config.js';
-import { joinHint, removeParts, splitFileIntoParts } from './split.js';
+import { removeParts, splitFileIntoParts } from './split.js';
+import { splitSentMessage } from './text.js';
 import {
   IMAGE_EXTS,
   VIDEO_EXTS,
-  escapeHtml,
   extOf,
   fa,
   humanSize,
   normalizeUserPath,
   prettyPath,
-  rtl,
   stripQuotes,
 } from './util.js';
 
@@ -131,8 +130,8 @@ async function sendSplitFile({ api, chatId, absolute, name, size, caption, reply
       const label = `${fa(index + 1)}/${fa(count)}`;
       const text =
         index === 0 && caption
-          ? `${caption}\n📦 قطعه ${label} — ${humanSize(partSize)}`
-          : `📦 قطعه ${label} از «${name}» — ${humanSize(partSize)}`;
+          ? `${caption}\n📦 بخش ${label} — ${humanSize(partSize)}`
+          : `📦 بخش ${label} از «${name}» — ${humanSize(partSize)}`;
 
       const blob = await api.blobFor(partPath);
       // قطعه‌ها عمداً پشت سر هم فرستاده می‌شوند تا ترتیبشان به‌هم نخورد.
@@ -147,23 +146,9 @@ async function sendSplitFile({ api, chatId, absolute, name, size, caption, reply
       );
     }
 
-    const hint = joinHint(parts, name);
     await api.sendMessage(
       chatId,
-      rtl(
-        [
-          `🧩 فایل بزرگ بود؛ به <b>${fa(count)} قطعه</b> تقسیم شد و همه فرستاده شدند.`,
-          `برای برگرداندن فایل اصلی، همه‌ی قطعات را به ترتیب در یک پوشه بگذار و این را اجرا کن:`,
-          '',
-          '🪟 ویندوز (Command Prompt):',
-          `<code>${escapeHtml(hint.windows)}</code>`,
-          '',
-          '🐧 مک/لینوکس:',
-          `<code>${escapeHtml(hint.unix)}</code>`,
-          '',
-          `📦 حجم فایل اصلی: ${humanSize(size)}`,
-        ].join('\n'),
-      ),
+      splitSentMessage({ name, size, count, partMb: config.splitPartMb, parts }),
     );
 
     return { name, size, parts: count, message: lastMessage };
