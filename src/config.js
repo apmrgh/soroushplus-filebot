@@ -102,11 +102,13 @@ export const config = {
   restoreCooldownMs: Math.max(1_000, int(process.env.SPLUS_RESTORE_COOLDOWN_MS, 5_000)),
 
   /**
-   * سقف آپلود فایل روی سرور سروش‌پلاس (۵۰ مگابایت برای اکانت عادی، برای اکانت پرو بیشتر).
-   * ۰ = سقفی نگذار و بگذار سرور خودش تصمیم بگیرد (پیش‌فرض — برای اکانت پرو درست است).
+   * سقف آپلود فایل. پیش‌فرض ۵۰ مگابایت است، چون **Bot API سروش‌پلاس** برای همه‌ی بات‌ها
+   * (مستقل از نوع اکانت عادی/پرو) حداکثر ۵۰ مگابایت اجازه می‌دهد؛ سقف اکانت پرو مربوط به
+   * خودِ اپلیکیشن است، نه API بات. با آزمایش واقعی هم تأیید شد: ۴۵ مگابایت قبول، ۵۱ مگابایت رد.
+   * ۰ = بی‌سقف (خودت می‌دانی چه می‌کنی؛ سرور در هر حال رد می‌کند).
    */
-  maxUploadMb: Math.max(0, int(process.env.SPLUS_MAX_UPLOAD_MB, 0)),
-  /** سقف آپلود عکس (پیش‌فرض ۱۰ مگابایت). ۰ = سقفی نگذار */
+  maxUploadMb: Math.max(0, int(process.env.SPLUS_MAX_UPLOAD_MB, 50)),
+  /** سقف آپلود عکس (پیش‌فرض ۱۰ مگابایت — سقف Bot API). ۰ = سقفی نگذار */
   maxPhotoMb: Math.max(0, int(process.env.SPLUS_MAX_PHOTO_MB, 10)),
 
   ownerIds: list(process.env.SPLUS_OWNER_IDS).map(Number).filter(Number.isFinite),

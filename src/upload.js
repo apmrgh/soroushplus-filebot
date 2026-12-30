@@ -1,7 +1,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ApiError } from './api.js';
 import { config, maxPhotoBytes, maxUploadBytes } from './config.js';
 import { IMAGE_EXTS, VIDEO_EXTS, extOf, fa, humanSize, normalizeUserPath, prettyPath, stripQuotes } from './util.js';
+
+/** سقف واقعی Bot API سروش‌پلاس برای آپلود فایل (مستقل از نوع اکانت) */
+const BOT_API_FILE_LIMIT_MB = 50;
+const DOCS_URL = 'https://soroushplus.com/p/documents/bot-platform';
+
+/**
+ * خطای «حجم زیاد» سرور را به یک پیام روشن و قابل‌فهم تبدیل می‌کند.
+ * نکته‌ی مهم: سقف ۵۰ مگابایتی مربوط به Bot API است و اکانت پرو آن را بالا نمی‌برد
+ * (سقف پرو مربوط به خودِ اپلیکیشن سروش‌پلاس است). این مورد با آزمایش واقعی تأیید شد.
+ */
+function explainUploadError(error, size) {
+  if (error instanceof ApiError && error.isTooBig) {
+    return new Error(
+      `سروش‌پلاس این فایل را قبول نکرد: حجمش (${humanSize(size)}) از سقف آپلود Bot API بیشتر است.\n\n` +
+        `📏 سقف Bot API برای بات‌ها: <b>${fa(BOT_API_FILE_LIMIT_MB)} مگابایت</b> برای فایل/ویدیو/صدا و ` +
+        `${fa(10)} مگابایت برای عکس — <b>مستقل از نوع اکانت</b>.\n` +
+        `سقف اکانت پرو (۵۰۰ مگابایت) برای خودِ اپلیکیشن سروش‌پلاس است، نه API بات.\n` +
+        `🔗 ${DOCS_URL}`,
+    );
+  }
+  return error;
+}
 
 /**
  * فرستادن یک فایل از دیسک به چت.
@@ -23,11 +46,15 @@ export async function sendLocalFile({
   if (!stats) throw new Error(`همچین فایلی پیدا نشد:\n<code>${prettyPath(absolute)}</code>`);
   if (!stats.isFile()) throw new Error('این مسیر یک فایل نیست.');
   if (stats.size === 0) throw new Error('این فایل خالی است (۰ بایت).');
-  // سقف آپلود را هاردکد نمی‌کنیم: پیش‌فرض بی‌سقف است و سرور (اکانت عادی/پرو) تصمیم می‌گیرد.
-  // فقط اگر خودت با SPLUS_MAX_UPLOAD_MB سقف گذاشته باشی، همان اعمال می‌شود.
+  // سقف را هاردکد نمی‌کنیم، ولی پیش‌فرض همان سقف واقعی Bot API (۵۰ مگابایت) است تا
+  // فایل‌های بزرگ‌تر بی‌دلیل کل مسیر شبکه را طی نکنند. با SPLUS_MAX_UPLOAD_MB قابل تغییر است.
   if (maxUploadBytes > 0 && stats.size > maxUploadBytes) {
     throw new Error(
-      `حجم فایل ${humanSize(stats.size)} است و از سقف تنظیم‌شده (${fa(config.maxUploadMb)} مگابایت) بیشتر است.`,
+      `حجم فایل ${humanSize(stats.size)} است و از سقف آپلود (${fa(config.maxUploadMb)} مگابایت) بیشتر است.\n\n` +
+        `📏 سقف Bot API سروش‌پلاس برای بات‌ها ${fa(BOT_API_FILE_LIMIT_MB)} مگابایت است و ` +
+        `<b>مستقل از نوع اکانت</b>؛ سقف اکانت پرو (۵۰۰ مگابایت) مربوط به خودِ اپلیکیشن است، نه API بات.\n` +
+        `می‌خواهی سقف دیگری امتحان شود؟ در <code>.env</code> مقدار <code>SPLUS_MAX_UPLOAD_MB</code> را عوض کن.\n` +
+        `🔗 ${DOCS_URL}`,
     );
   }
 
@@ -45,8 +72,12 @@ export async function sendLocalFile({
 
   /** فایل را می‌فرستد و اطلاعات فایل را هم برمی‌گرداند (تا پیام تأیید درست باشد). */
   const send = async (method, field) => {
-    const message = await api.callUpload(method, base, { field, blob, name });
-    return { name, size, message };
+    try {
+      const message = await api.callUpload(method, base, { field, blob, name });
+      return { name, size, message };
+    } catch (error) {
+      throw explainUploadError(error, size);
+    }
   };
 
   if (mode === 'smart' && IMAGE_EXTS.has(ext) && (maxPhotoBytes === 0 || size <= maxPhotoBytes)) {
